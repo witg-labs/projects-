@@ -13,6 +13,7 @@ lives here, in one place.
 
 import html
 import json
+import math
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -75,8 +76,30 @@ def plate(repo, live_url, number):
           <p class="meta">{topics_html}<span class="updated">Updated {updated}</span></p>
           <p class="links"><a class="btn" href="{html.escape(repo['html_url'])}">Repository<span class="arr">&rarr;</span></a>{live}</p>
         </div>
+        <div class="glow" aria-hidden="true"></div>
         <div class="sheen" aria-hidden="true"></div>
       </article>"""
+
+def helix_svg():
+    """A thin gold double helix, drawn by stroke animation on scroll."""
+    w, h, mid, amp = 600, 56, 28, 15
+    def strand(phase):
+        pts = []
+        for x in range(0, w + 1, 6):
+            y = mid + amp * math.sin((x / w) * math.pi * 6 + phase)
+            pts.append(f"{x},{y:.1f}")
+        return "M" + " L".join(pts)
+    rungs = []
+    for x in range(24, w, 48):
+        y1 = mid + amp * math.sin((x / w) * math.pi * 6)
+        y2 = mid + amp * math.sin((x / w) * math.pi * 6 + math.pi)
+        rungs.append(f'<line x1="{x}" y1="{y1:.1f}" x2="{x}" y2="{y2:.1f}"/>')
+    return (
+        '<svg viewBox="0 0 600 56" preserveAspectRatio="none" aria-hidden="true">'
+        f'<path class="strand" pathLength="100" d="{strand(0)}"/>'
+        f'<path class="strand" pathLength="100" d="{strand(math.pi)}"/>'
+        f'<g class="rungs">{"".join(rungs)}</g></svg>'
+    )
 
 
 def main():
@@ -104,7 +127,8 @@ def main():
     if missing:
         raise SystemExit(f"repos not found on GitHub: {missing}")
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    page = TEMPLATE.replace("<!--SECTIONS-->", "\n".join(sections)).replace("<!--BUILT-->", built)
+    helix_div = f'<div class="helix reveal">{helix_svg()}</div>'
+    page = TEMPLATE.replace("<!--SECTIONS-->", ("\n" + helix_div + "\n").join(sections)).replace("<!--BUILT-->", built)
     OUT.write_text(page, encoding="utf-8")
     print(f"built {OUT} with {number} repos, {built}")
 
@@ -125,6 +149,9 @@ TEMPLATE = """<!DOCTYPE html>
   html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;overflow-x:hidden}
   ::selection{background:var(--gold);color:#0a0906}
+  .lamp{position:fixed;width:34rem;height:34rem;left:0;top:0;margin:-17rem 0 0 -17rem;border-radius:50%;pointer-events:none;z-index:1;
+    background:radial-gradient(circle,rgba(230,198,92,.09),rgba(201,162,39,.04) 42%,transparent 68%);opacity:0;transition:opacity 1.2s}
+  .lamp.on{opacity:1}
   .drift{position:fixed;inset:-20%;z-index:0;pointer-events:none;
     background:
       radial-gradient(42rem 30rem at 18% 8%, rgba(201,162,39,.13), transparent 60%),
@@ -162,7 +189,8 @@ TEMPLATE = """<!DOCTYPE html>
   .chapter-head{display:flex;align-items:baseline;gap:1.1rem;border-bottom:1px solid var(--line);padding-bottom:.7rem}
   .roman{color:var(--gold);letter-spacing:.25em;text-transform:uppercase;font-size:.75rem;white-space:nowrap}
   .chapter-head h2{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:normal;margin:0}
-  .plate{position:relative;display:flex;gap:clamp(1.2rem,4vw,2.6rem);padding:2.2rem clamp(1rem,3vw,2rem);
+  main{perspective:1200px}
+  .plate{position:relative;display:flex;gap:clamp(1.2rem,4vw,2.6rem);padding:2.2rem clamp(1rem,3vw,2rem);will-change:transform;
     margin-top:1.4rem;background:var(--glass);border:1px solid rgba(242,234,216,.09);border-radius:1.1rem;
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
     transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .5s,box-shadow .5s}
@@ -187,6 +215,17 @@ TEMPLATE = """<!DOCTYPE html>
   .to-top:hover{background:var(--gold);color:#0a0906}
   .btn.ghost{border-color:rgba(242,234,216,.35);color:var(--text);background:transparent}
   .btn.ghost:hover{background:var(--text);color:#0a0906}
+  .plate .glow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(230,198,92,.13),transparent 65%)}
+  .plate:hover .glow{opacity:1}
+  .helix{max-width:44rem;margin:3.2rem auto 0;opacity:0}
+  .helix svg{width:100%;height:3.2rem;display:block;overflow:visible}
+  .helix .strand{fill:none;stroke:rgba(201,162,39,.55);stroke-width:1.3;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 2.4s ease .1s}
+  .helix .rungs line{stroke:rgba(201,162,39,.30);stroke-width:1}
+  .helix .rungs{opacity:0;transition:opacity 1.2s ease 1.1s}
+  .helix.in{opacity:1}
+  .helix.in .strand{stroke-dashoffset:0}
+  .helix.in .rungs{opacity:1}
   .sheen{position:absolute;inset:0;pointer-events:none;opacity:0;
     background:linear-gradient(105deg,transparent 40%,rgba(230,198,92,.10) 50%,transparent 60%);
     transform:translateX(-60%);transition:transform .9s ease,opacity .4s}
@@ -197,11 +236,12 @@ TEMPLATE = """<!DOCTYPE html>
   footer a{color:var(--gold-soft);text-decoration:none}
   footer a:hover{text-decoration:underline}
   @media (max-width:640px){.plate{flex-direction:column;gap:.6rem}.plate-num{font-size:2.2rem}}
-  @media (prefers-reduced-motion:reduce){.drift,.cue .stem{animation:none}.masthead *{animation:none;opacity:1}.reveal{opacity:1;transform:none;filter:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
+  @media (prefers-reduced-motion:reduce){.drift,.cue .stem{animation:none}.lamp{display:none}.helix .strand{stroke-dashoffset:0;transition:none}.helix .rungs{opacity:1;transition:none}.helix{opacity:1}.masthead *{animation:none;opacity:1}.reveal{opacity:1;transform:none;filter:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
+<div class="lamp" id="lamp" aria-hidden="true"></div>
 <div class="drift" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="topbar" id="topbar">
@@ -255,6 +295,34 @@ TEMPLATE = """<!DOCTYPE html>
     });
   }, { rootMargin: '-38% 0px -55% 0px' });
   chapters.forEach(ch => spy.observe(ch));
+
+  const fine = matchMedia('(pointer:fine)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fine && !calm) {
+    const lamp = document.getElementById('lamp');
+    let lx = innerWidth / 2, ly = innerHeight / 3, tx = lx, ty = ly, lit = false;
+    addEventListener('pointermove', e => {
+      tx = e.clientX; ty = e.clientY;
+      if (!lit) { lamp.classList.add('on'); lit = true; }
+    }, { passive: true });
+    (function follow() {
+      lx += (tx - lx) * 0.07; ly += (ty - ly) * 0.07;
+      lamp.style.transform = 'translate(' + lx + 'px,' + ly + 'px)';
+      requestAnimationFrame(follow);
+    })();
+    document.querySelectorAll('.plate').forEach(pl => {
+      pl.addEventListener('pointermove', e => {
+        const r = pl.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        pl.style.setProperty('--mx', (px / r.width) * 100 + '%');
+        pl.style.setProperty('--my', (py / r.height) * 100 + '%');
+        const rx = ((py / r.height) - 0.5) * -4.5;
+        const ry = ((px / r.width) - 0.5) * 4.5;
+        pl.style.transform = 'perspective(1100px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-4px)';
+      });
+      pl.addEventListener('pointerleave', () => { pl.style.transform = ''; });
+    });
+  }
 
   const bar = document.getElementById('topbar');
   const prog = document.getElementById('progress');
