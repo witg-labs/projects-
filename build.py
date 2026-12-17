@@ -66,14 +66,14 @@ def plate(repo, live_url, number):
     updated = repo["updated_at"][:10]
     topics = " · ".join(html.escape(t) for t in repo.get("topics", []))
     topics_html = f'<span class="topics">{topics}</span>' if topics else ""
-    live = f'<a class="btn ghost" href="{html.escape(live_url)}">Open the app</a>' if live_url else ""
+    live = f'<a class="btn ghost" href="{html.escape(live_url)}">Open the app<span class="arr">&rarr;</span></a>' if live_url else ""
     return f"""      <article class="plate reveal">
         <div class="plate-num" aria-hidden="true">{number:02d}</div>
         <div class="plate-body">
           <h3>{name}</h3>
           <p class="desc">{desc}</p>
           <p class="meta">{topics_html}<span class="updated">Updated {updated}</span></p>
-          <p class="links"><a class="btn" href="{html.escape(repo['html_url'])}">Repository</a>{live}</p>
+          <p class="links"><a class="btn" href="{html.escape(repo['html_url'])}">Repository<span class="arr">&rarr;</span></a>{live}</p>
         </div>
         <div class="sheen" aria-hidden="true"></div>
       </article>"""
@@ -95,7 +95,7 @@ def main():
             plates.append(plate(repo, live_url, number))
         if plates:
             sections.append(
-                f'    <section class="chapter">\n'
+                f'    <section class="chapter" id="chapter-{idx + 1}">\n'
                 f'      <header class="chapter-head reveal"><span class="roman">Chapter {ROMAN[idx]}</span>'
                 f'<h2>{html.escape(group_name)}</h2></header>\n'
                 + "\n".join(plates)
@@ -135,7 +135,24 @@ TEMPLATE = """<!DOCTYPE html>
   .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
   .wrap{position:relative;z-index:2;max-width:72rem;margin:0 auto;padding:0 1.5rem}
-  header.masthead{padding:5.5rem 0 2.5rem;text-align:center}
+  .progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--amber),var(--gold-soft));z-index:50}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:40;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(8,7,6,.55);border-bottom:1px solid transparent;transition:border-color .4s,background .4s}
+  .topbar.scrolled{border-bottom-color:var(--line);background:rgba(8,7,6,.78)}
+  .topbar-in{max-width:72rem;margin:0 auto;padding:.8rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .topbar .mark{color:var(--gold);letter-spacing:.28em;text-transform:uppercase;font-size:.72rem;text-decoration:none;white-space:nowrap}
+  .topbar nav{display:flex;gap:1.3rem;overflow-x:auto}
+  .topbar nav a{color:var(--muted);text-decoration:none;font-size:.85rem;white-space:nowrap;padding:.2rem 0;border-bottom:1px solid transparent;transition:color .3s,border-color .3s}
+  .topbar nav a:hover{color:var(--text)}
+  .topbar nav a.active{color:var(--gold-soft);border-bottom-color:var(--gold)}
+  @media (max-width:640px){.topbar nav{gap:.9rem}.topbar .mark{letter-spacing:.18em}}
+  header.masthead{padding:8.5rem 0 2.5rem;text-align:center}
+  .masthead .brand,.masthead .rule,.masthead h1,.masthead .lede,.masthead .cue{opacity:0;animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+  .masthead .rule{animation-delay:.15s}.masthead h1{animation-delay:.3s}.masthead .lede{animation-delay:.5s}.masthead .cue{animation-delay:.85s}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .cue{margin-top:2.6rem;color:var(--muted);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase}
+  .cue .stem{display:block;width:1px;height:3rem;margin:.7rem auto 0;background:linear-gradient(var(--gold),transparent);animation:stem 2.6s ease-in-out infinite;transform-origin:top}
+  @keyframes stem{0%,100%{transform:scaleY(.55);opacity:.5}50%{transform:scaleY(1);opacity:1}}
   .brand{color:var(--gold);letter-spacing:.35em;text-transform:uppercase;font-size:.78rem;margin:0}
   .rule{width:9rem;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:1.4rem auto}
   h1{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:normal;margin:0;letter-spacing:.01em}
@@ -150,7 +167,8 @@ TEMPLATE = """<!DOCTYPE html>
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
     transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .5s,box-shadow .5s}
   .plate:hover{transform:translateY(-4px);border-color:var(--line);box-shadow:0 24px 50px -22px rgba(0,0,0,.85),0 0 0 1px rgba(201,162,39,.08)}
-  .plate-num{font-size:clamp(2.6rem,6vw,4rem);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(201,162,39,.55);font-style:italic;min-width:2.2ch}
+  .plate-num{font-size:clamp(2.6rem,6vw,4rem);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(201,162,39,.55);font-style:italic;min-width:2.2ch;transition:color .6s,-webkit-text-stroke-color .6s}
+  .plate:hover .plate-num{color:rgba(201,162,39,.9);-webkit-text-stroke-color:rgba(201,162,39,.9)}
   .plate-body h3{margin:.15rem 0 .6rem;font-size:clamp(1.45rem,3vw,1.9rem);font-weight:normal}
   .desc{color:var(--muted);line-height:1.65;margin:0 0 1rem;max-width:46rem}
   .meta{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:0 0 1.2rem;font-size:.82rem}
@@ -160,30 +178,45 @@ TEMPLATE = """<!DOCTYPE html>
   .btn{display:inline-block;color:var(--gold-soft);text-decoration:none;border:1px solid var(--gold);border-radius:999px;
     padding:.45rem 1.15rem;font-size:.88rem;margin-right:.6rem;transition:background .35s,color .35s,transform .35s;background:rgba(201,162,39,.05)}
   .btn:hover{background:var(--gold);color:#0a0906;transform:translateY(-1px)}
+  .btn .arr{display:inline-block;margin-left:.45rem;transition:transform .35s}
+  .btn:hover .arr{transform:translateX(3px)}
+  .to-top{position:fixed;right:1.4rem;bottom:1.4rem;z-index:40;width:3rem;height:3rem;border-radius:50%;border:1px solid var(--gold);
+    background:rgba(8,7,6,.7);backdrop-filter:blur(10px);color:var(--gold-soft);font-size:1.05rem;cursor:pointer;opacity:0;pointer-events:none;
+    transform:translateY(10px);transition:opacity .4s,transform .4s,background .3s;font-family:inherit}
+  .to-top.show{opacity:1;pointer-events:auto;transform:none}
+  .to-top:hover{background:var(--gold);color:#0a0906}
   .btn.ghost{border-color:rgba(242,234,216,.35);color:var(--text);background:transparent}
   .btn.ghost:hover{background:var(--text);color:#0a0906}
   .sheen{position:absolute;inset:0;pointer-events:none;opacity:0;
     background:linear-gradient(105deg,transparent 40%,rgba(230,198,92,.10) 50%,transparent 60%);
     transform:translateX(-60%);transition:transform .9s ease,opacity .4s}
   .plate:hover .sheen{opacity:1;transform:translateX(60%)}
-  .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
-  .reveal.in{opacity:1;transform:none}
+  .reveal{opacity:0;transform:translateY(30px);filter:blur(5px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1),filter .8s ease}
+  .reveal.in{opacity:1;transform:none;filter:none}
   footer{margin-top:5rem;border-top:1px solid var(--line);padding:2.2rem 0 3.5rem;text-align:center;color:var(--muted);font-size:.88rem;line-height:1.7}
   footer a{color:var(--gold-soft);text-decoration:none}
   footer a:hover{text-decoration:underline}
   @media (max-width:640px){.plate{flex-direction:column;gap:.6rem}.plate-num{font-size:2.2rem}}
-  @media (prefers-reduced-motion:reduce){.drift{animation:none}.reveal{opacity:1;transform:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
+  @media (prefers-reduced-motion:reduce){.drift,.cue .stem{animation:none}.masthead *{animation:none;opacity:1}.reveal{opacity:1;transform:none;filter:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<div class="progress" id="progress" aria-hidden="true"></div>
 <div class="drift" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
-<div class="wrap">
+<div class="topbar" id="topbar">
+  <div class="topbar-in">
+    <a class="mark" href="#top">Written In The Genome</a>
+    <nav id="chapnav" aria-label="Chapters"></nav>
+  </div>
+</div>
+<div class="wrap" id="top">
   <header class="masthead">
     <p class="brand">Written In The Genome</p>
     <div class="rule" aria-hidden="true"></div>
     <h1>Projects</h1>
     <p class="lede">The standards, systems, and tools behind the blog, kept as a ledger rather than a showcase. Everything here is built and maintained by one person, and every project lives in the open on GitHub.</p>
+    <p class="cue">The Ledger<span class="stem" aria-hidden="true"></span></p>
   </header>
   <main>
 <!--SECTIONS-->
@@ -192,6 +225,7 @@ TEMPLATE = """<!DOCTYPE html>
     <p>Written In The Genome · <a href="https://writteninthegenome.blog">the blog</a> · <a href="https://github.com/witg-labs">github.com/witg-labs</a></p>
   </footer>
 </div>
+<button class="to-top" id="toTop" aria-label="Back to top">&uarr;</button>
 <script>
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e, i) => {
@@ -203,6 +237,36 @@ TEMPLATE = """<!DOCTYPE html>
     });
   }, { threshold: 0.12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  const nav = document.getElementById('chapnav');
+  const chapters = [...document.querySelectorAll('.chapter')];
+  chapters.forEach(ch => {
+    const a = document.createElement('a');
+    a.href = '#' + ch.id;
+    a.textContent = ch.querySelector('h2').textContent;
+    a.dataset.for = ch.id;
+    nav.appendChild(a);
+  });
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        nav.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.for === e.target.id));
+      }
+    });
+  }, { rootMargin: '-38% 0px -55% 0px' });
+  chapters.forEach(ch => spy.observe(ch));
+
+  const bar = document.getElementById('topbar');
+  const prog = document.getElementById('progress');
+  const toTop = document.getElementById('toTop');
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    prog.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
+    bar.classList.toggle('scrolled', y > 24);
+    toTop.classList.toggle('show', y > 600);
+  }, { passive: true });
+  toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 </script>
 </body>
 </html>
