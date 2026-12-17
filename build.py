@@ -146,7 +146,13 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects · Written In The Genome</title>
 <meta name="description" content="The standards, systems, and tools built by Written In The Genome: Genotype Scout, the Tidewater Creole Family Archive, the VLGS evidence standard, Little Brother, and free DNA tools.">
+<script type="speculationrules">
+{"prefetch": [{"where": {"selector_matches": ".btn"}, "eagerness": "moderate"}]}
+</script>
 <style>
+  @property --sheen-x { syntax: '<percentage>'; inherits: false; initial-value: -30%; }
+  @property --glow-a { syntax: '<color>'; inherits: false; initial-value: #c9a227; }
+  @view-transition { navigation: auto; }
   :root{
     --bg:#080706; --gold:#c9a227; --gold-soft:#e6c65c; --amber:#8a6d1f;
     --text:#f2ead8; --muted:#a79c86; --glass:rgba(24,21,16,.55); --line:rgba(201,162,39,.28);
@@ -168,7 +174,9 @@ TEMPLATE = """<!DOCTYPE html>
   .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
   .wrap{position:relative;z-index:2;max-width:72rem;margin:0 auto;padding:0 1.5rem}
-  .progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--amber),var(--gold-soft));z-index:50}
+  .progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:50;
+    background:linear-gradient(90deg,var(--amber),var(--glow-a),var(--gold-soft));animation:glowpulse 7s ease-in-out infinite alternate}
+  @keyframes glowpulse{from{--glow-a:#c9a227}to{--glow-a:#e6c65c}}
   .topbar{position:fixed;top:0;left:0;right:0;z-index:40;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     background:rgba(8,7,6,.55);border-bottom:1px solid transparent;transition:border-color .4s,background .4s}
   .topbar.scrolled{border-bottom-color:var(--line);background:rgba(8,7,6,.78)}
@@ -215,8 +223,11 @@ TEMPLATE = """<!DOCTYPE html>
   .topics{color:var(--gold-soft)}
   .updated{color:var(--muted);font-variant-numeric:oldstyle-nums}
   .links{margin:0}
-  .btn{display:inline-block;color:var(--gold-soft);text-decoration:none;border:1px solid var(--gold);border-radius:999px;
-    padding:.45rem 1.15rem;font-size:.88rem;margin-right:.6rem;transition:background .35s,color .35s,transform .35s;background:rgba(201,162,39,.05)}
+  .btn{display:inline-block;color:var(--gold-soft);text-decoration:none;border:1px solid var(--gold);border-radius:999px;position:relative;overflow:hidden;
+    padding:.45rem 1.15rem;font-size:.88rem;margin-right:.6rem;transition:background .35s,color .35s,transform .35s,--sheen-x .7s ease;background:rgba(201,162,39,.05)}
+  .btn::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent var(--sheen-x),rgba(230,198,92,.22) calc(var(--sheen-x) + 18%),transparent calc(var(--sheen-x) + 36%))}
+  .btn:hover{--sheen-x:110%}
   .btn:hover{background:var(--gold);color:#0a0906;transform:translateY(-1px)}
   .btn .arr{display:inline-block;margin-left:.45rem;transition:transform .35s}
   .btn:hover .arr{transform:translateX(3px)}
@@ -248,12 +259,22 @@ TEMPLATE = """<!DOCTYPE html>
   footer a{color:var(--gold-soft);text-decoration:none}
   footer a:hover{text-decoration:underline}
   @media (max-width:640px){.plate{flex-direction:column;gap:.6rem}.plate-num{font-size:2.2rem}}
-  @media (prefers-reduced-motion:reduce){.drift,.cue .stem{animation:none}.lamp{display:none}.helix .strand{stroke-dashoffset:0;transition:none}.helix .rungs{opacity:1;transition:none}.helix{opacity:1}.masthead *{animation:none;opacity:1}.reveal{opacity:1;transform:none;filter:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
+  #sky{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
+  @supports (animation-timeline: view()){
+    .reveal{opacity:1;transform:none;filter:none;transition:none;animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    @keyframes rise-in{from{opacity:0;transform:translateY(30px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+    .helix .strand{stroke-dashoffset:100;transition:none;animation:draw linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    .helix .rungs{transition:none;animation:fadein linear both;animation-timeline:view();animation-range:entry 40% entry 95%}
+    @keyframes fadein{from{opacity:0}to{opacity:1}}
+  }
+  @media (prefers-reduced-motion:reduce){.drift,.cue .stem,.progress{animation:none}.lamp,#sky{display:none}.helix .strand{stroke-dashoffset:0;transition:none}.helix .rungs{opacity:1;transition:none}.helix{opacity:1}.masthead *{animation:none;opacity:1}.reveal{opacity:1;transform:none;filter:none;transition:none}.sheen{display:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="lamp" id="lamp" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
 <div class="drift" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="topbar" id="topbar">
@@ -291,6 +312,16 @@ TEMPLATE = """<!DOCTYPE html>
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
   const nav = document.getElementById('chapnav');
+  nav.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || !document.startViewTransition) return;
+    const target = document.querySelector(a.getAttribute('href'));
+    if (!target) return;
+    e.preventDefault();
+    document.startViewTransition(() => target.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    history.replaceState(null, '', a.getAttribute('href'));
+  });
+
   const chapters = [...document.querySelectorAll('.chapter')];
   chapters.forEach(ch => {
     const a = document.createElement('a');
@@ -335,6 +366,103 @@ TEMPLATE = """<!DOCTYPE html>
       pl.addEventListener('pointerleave', () => { pl.style.transform = ''; });
     });
   }
+
+
+  // The cluster sky: a WebGPU compute field. Particles are drawn to one of
+  // four hubs and wander, so the sky gathers into clusters the way a Leeds
+  // chart gathers matches. Pure progressive enhancement: no WebGPU, no sky,
+  // and the CSS drift underneath is untouched.
+  (async () => {
+    const canvas = document.getElementById('sky');
+    if (!canvas || !navigator.gpu || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) return;
+      const device = await adapter.requestDevice();
+      const ctx = canvas.getContext('webgpu');
+      const format = navigator.gpu.getPreferredCanvasFormat();
+      const resize = () => {
+        canvas.width = Math.min(innerWidth * devicePixelRatio, 2560);
+        canvas.height = Math.min(innerHeight * devicePixelRatio, 1440);
+      };
+      resize(); addEventListener('resize', resize);
+      ctx.configure({ device, format, alphaMode: 'premultiplied' });
+
+      const N = 620;
+      const data = new Float32Array(N * 4); // x, y, vx, vy
+      const hubs = new Float32Array([0.22, 0.3, 0.55, 0.62, 0.8, 0.28, 0.42, 0.85]);
+      for (let i = 0; i < N; i++) {
+        const h = hubs[(i % 4) * 2], k = hubs[(i % 4) * 2 + 1];
+        data[i * 4] = h + (Math.random() - 0.5) * 0.22;
+        data[i * 4 + 1] = k + (Math.random() - 0.5) * 0.22;
+      }
+      const buf = device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX, mappedAtCreation: true });
+      new Float32Array(buf.getMappedRange()).set(data); buf.unmap();
+      const hubBuf = device.createBuffer({ size: hubs.byteLength, usage: GPUBufferUsage.STORAGE, mappedAtCreation: true });
+      new Float32Array(hubBuf.getMappedRange()).set(hubs); hubBuf.unmap();
+      const uni = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+      const compute = device.createShaderModule({ code: `
+        struct P { pos: vec2f, vel: vec2f }
+        @group(0) @binding(0) var<storage, read_write> ps: array<P>;
+        @group(0) @binding(1) var<storage, read> hubs: array<vec2f>;
+        @group(0) @binding(2) var<uniform> u: vec4f; // time, dt, count, aspect
+        @compute @workgroup_size(64)
+        fn main(@builtin(global_invocation_id) id: vec3u) {
+          let i = id.x; if (i >= u32(u.z)) { return; }
+          var p = ps[i];
+          let hub = hubs[i % 4u];
+          let t = u.x * 0.13 + f32(i) * 1.71;
+          let wander = vec2f(sin(t * 1.3 + p.pos.y * 5.0), cos(t * 1.1 + p.pos.x * 5.0)) * 0.011;
+          let spring = (hub - p.pos) * 0.012;
+          p.vel = (p.vel + spring + wander) * 0.94;
+          p.pos += p.vel * u.y * 60.0;
+          ps[i] = p;
+        }`});
+      const cpipe = device.createComputePipeline({ layout: 'auto', compute: { module: compute, entryPoint: 'main' } });
+      const cbind = device.createBindGroup({ layout: cpipe.getBindGroupLayout(0), entries: [
+        { binding: 0, resource: { buffer: buf } }, { binding: 1, resource: { buffer: hubBuf } }, { binding: 2, resource: { buffer: uni } }] });
+
+      const render = device.createShaderModule({ code: `
+        struct P { pos: vec2f, vel: vec2f }
+        @group(0) @binding(0) var<storage, read> ps: array<P>;
+        struct Out { @builtin(position) clip: vec4f, @location(0) local: vec2f, @location(1) seed: f32 }
+        @vertex fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Out {
+          var o: Out;
+          let corner = vec2f(f32(v & 1u) * 2.0 - 1.0, f32((v >> 1u) & 1u) * 2.0 - 1.0);
+          let size = 0.006 + 0.004 * fract(f32(i) * 0.618);
+          o.local = corner;
+          o.seed = fract(f32(i) * 0.318);
+          o.clip = vec4f(ps[i].pos * 2.0 - 1.0 + corner * size * vec2f(0.75, 1.0), 0.0, 1.0);
+          return o;
+        }
+        @fragment fn fs(o: Out) -> @location(0) vec4f {
+          let d = length(o.local);
+          let a = smoothstep(1.0, 0.15, d) * (0.16 + 0.30 * o.seed);
+          let gold = mix(vec3f(0.79, 0.64, 0.15), vec3f(0.90, 0.78, 0.36), o.seed);
+          return vec4f(gold * a, a);
+        }`});
+      const rpipe = device.createRenderPipeline({ layout: 'auto',
+        vertex: { module: render, entryPoint: 'vs', buffers: [] },
+        fragment: { module: render, entryPoint: 'fs', targets: [{ format, blend: { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } } }] },
+        primitive: { topology: 'triangle-strip' } });
+      const rbind = device.createBindGroup({ layout: rpipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: buf } }] });
+
+      let last = performance.now(), start = last, running = true;
+      document.addEventListener('visibilitychange', () => { running = !document.hidden; last = performance.now(); });
+      (function frame(now) {
+        requestAnimationFrame(frame);
+        if (!running) return;
+        const dt = Math.min((now - last) / 1000, 0.05); last = now;
+        device.queue.writeBuffer(uni, 0, new Float32Array([(now - start) / 1000, dt, N, canvas.width / canvas.height]));
+        const enc = device.createCommandEncoder();
+        const cp = enc.beginComputePass(); cp.setPipeline(cpipe); cp.setBindGroup(0, cbind); cp.dispatchWorkgroups(Math.ceil(N / 64)); cp.end();
+        const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }] });
+        rp.setPipeline(rpipe); rp.setBindGroup(0, rbind); rp.draw(4, N); rp.end();
+        device.queue.submit([enc.finish()]);
+      })(last);
+    } catch (e) { /* no sky tonight; the page stands as it was */ }
+  })();
 
   const bar = document.getElementById('topbar');
   const prog = document.getElementById('progress');
