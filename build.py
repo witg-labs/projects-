@@ -62,6 +62,11 @@ def fetch_repos():
 
 
 def plate(repo, live_url, number):
+    shot_file = Path(__file__).parent / "assets" / f"{repo['name']}.jpg"
+    shot = ""
+    if shot_file.exists():
+        alt = html.escape(f"The {DISPLAY_NAMES.get(repo['name'], repo['name'])} home page")
+        shot = f'<figure class="shot"><img src="assets/{repo["name"]}.jpg" alt="{alt}" loading="lazy"></figure>'
     name = html.escape(DISPLAY_NAMES.get(repo["name"], repo["name"]))
     desc = html.escape(repo.get("description") or "")
     updated = repo["updated_at"][:10]
@@ -77,6 +82,7 @@ def plate(repo, live_url, number):
           <p class="links"><a class="btn" href="{html.escape(repo['html_url'])}">Repository<span class="arr">&rarr;</span></a>{live}</p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        {shot}
         <div class="sheen" aria-hidden="true"></div>
       </article>"""
 
@@ -195,6 +201,12 @@ TEMPLATE = """<!DOCTYPE html>
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
     transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .5s,box-shadow .5s}
   .plate:hover{transform:translateY(-4px);border-color:var(--line);box-shadow:0 24px 50px -22px rgba(0,0,0,.85),0 0 0 1px rgba(201,162,39,.08)}
+  .shot{margin:0 0 0 auto;flex:0 0 clamp(13rem,26vw,19rem);align-self:flex-start;border:1px solid rgba(201,162,39,.35);border-radius:.6rem;overflow:hidden;
+    box-shadow:0 18px 38px -18px rgba(0,0,0,.9);transform:rotate(.6deg);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;filter:saturate(.88) contrast(1.02);transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .6s}
+  .plate:hover .shot{transform:rotate(0deg)}
+  .plate:hover .shot img{transform:scale(1.045);filter:saturate(1.05)}
+  @media (max-width:760px){.shot{flex:none;width:100%;margin:.4rem 0 0}}
   .plate-num{font-size:clamp(2.6rem,6vw,4rem);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(201,162,39,.55);font-style:italic;min-width:2.2ch;transition:color .6s,-webkit-text-stroke-color .6s}
   .plate:hover .plate-num{color:rgba(201,162,39,.9);-webkit-text-stroke-color:rgba(201,162,39,.9)}
   .plate-body h3{margin:.15rem 0 .6rem;font-size:clamp(1.45rem,3vw,1.9rem);font-weight:normal}

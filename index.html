@@ -60,6 +60,12 @@
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
     transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .5s,box-shadow .5s}
   .plate:hover{transform:translateY(-4px);border-color:var(--line);box-shadow:0 24px 50px -22px rgba(0,0,0,.85),0 0 0 1px rgba(201,162,39,.08)}
+  .shot{margin:0 0 0 auto;flex:0 0 clamp(13rem,26vw,19rem);align-self:flex-start;border:1px solid rgba(201,162,39,.35);border-radius:.6rem;overflow:hidden;
+    box-shadow:0 18px 38px -18px rgba(0,0,0,.9);transform:rotate(.6deg);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;filter:saturate(.88) contrast(1.02);transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .6s}
+  .plate:hover .shot{transform:rotate(0deg)}
+  .plate:hover .shot img{transform:scale(1.045);filter:saturate(1.05)}
+  @media (max-width:760px){.shot{flex:none;width:100%;margin:.4rem 0 0}}
   .plate-num{font-size:clamp(2.6rem,6vw,4rem);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(201,162,39,.55);font-style:italic;min-width:2.2ch;transition:color .6s,-webkit-text-stroke-color .6s}
   .plate:hover .plate-num{color:rgba(201,162,39,.9);-webkit-text-stroke-color:rgba(201,162,39,.9)}
   .plate-body h3{margin:.15rem 0 .6rem;font-size:clamp(1.45rem,3vw,1.9rem);font-weight:normal}
@@ -135,6 +141,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/Genotype-Scout">Repository<span class="arr">&rarr;</span></a><a class="btn ghost" href="https://scout.writteninthegenome.blog/">Open the app<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/Genotype-Scout.jpg" alt="The Genotype Scout home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
       <article class="plate reveal">
@@ -146,6 +153,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/Tidewater-Creole-Family-Archive">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/Tidewater-Creole-Family-Archive.jpg" alt="The Tidewater Creole Family Archive home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
     </section>
@@ -161,6 +169,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/Verified-Lineage-Genealogy-Standard">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/Verified-Lineage-Genealogy-Standard.jpg" alt="The Verified Lineage Genealogy Standard home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
     </section>
@@ -176,6 +185,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/little-brother">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/little-brother.jpg" alt="The Little Brother home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
       <article class="plate reveal">
@@ -187,6 +197,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/hard-memory-template">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/hard-memory-template.jpg" alt="The Hard Memory Template home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
     </section>
@@ -202,6 +213,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/Haplotype-Scout">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/Haplotype-Scout.jpg" alt="The Haplotype Scout home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
       <article class="plate reveal">
@@ -213,6 +225,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/DNA-SuperKit-Builder">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/DNA-SuperKit-Builder.jpg" alt="The DNA SuperKit Builder home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
       <article class="plate reveal">
@@ -224,6 +237,7 @@
           <p class="links"><a class="btn" href="https://github.com/witg-labs/Chromosome-Phaser-Studio">Repository<span class="arr">&rarr;</span></a></p>
         </div>
         <div class="glow" aria-hidden="true"></div>
+        <figure class="shot"><img src="assets/Chromosome-Phaser-Studio.jpg" alt="The Chromosome Phaser Studio home page" loading="lazy"></figure>
         <div class="sheen" aria-hidden="true"></div>
       </article>
     </section>
