@@ -190,7 +190,6 @@ TEMPLATE = """<!DOCTYPE html>
   </main>
   <footer>
     <p>Written In The Genome · <a href="https://writteninthegenome.blog">the blog</a> · <a href="https://github.com/witg-labs">github.com/witg-labs</a></p>
-    <p>This page is generated from GitHub, last built <!--BUILT-->. It is never edited by hand, so it cannot drift from the record.</p>
   </footer>
 </div>
 <script>
