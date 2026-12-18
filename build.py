@@ -26,7 +26,7 @@ ROMAN = ["I", "II", "III", "IV", "V", "VI"]
 GROUPS = [
     ("Flagships", [
         ("Genotype-Scout", "https://scout.writteninthegenome.blog/"),
-        ("Tidewater-Creole-Family-Archive", None),
+        ("Tidewater-Creole-Archive", None),
     ]),
     ("Standards", [
         ("Verified-Lineage-Genealogy-Standard", None),
@@ -44,7 +44,7 @@ GROUPS = [
 
 DISPLAY_NAMES = {
     "Genotype-Scout": "Genotype Scout",
-    "Tidewater-Creole-Family-Archive": "Tidewater Creole Family Archive",
+    "Tidewater-Creole-Archive": "Tidewater Creole Family Archive",
     "Verified-Lineage-Genealogy-Standard": "Verified Lineage Genealogy Standard",
     "little-brother": "Little Brother",
     "hard-memory-template": "Hard Memory Template",
@@ -61,12 +61,18 @@ def fetch_repos():
         return {r["name"]: r for r in json.load(resp) if not r["private"]}
 
 
+SHOT_OVERRIDES = {
+    "Tidewater-Creole-Archive": "Tidewater-Creole-Family-Archive",
+}
+
+
 def plate(repo, live_url, number):
-    shot_file = Path(__file__).parent / "assets" / f"{repo['name']}.jpg"
+    shot_name = SHOT_OVERRIDES.get(repo["name"], repo["name"])
+    shot_file = Path(__file__).parent / "assets" / f"{shot_name}.jpg"
     shot = ""
     if shot_file.exists():
         alt = html.escape(f"The {DISPLAY_NAMES.get(repo['name'], repo['name'])} home page")
-        shot = f'<figure class="shot"><img src="assets/{repo["name"]}.jpg" alt="{alt}" loading="lazy"></figure>'
+        shot = f'<figure class="shot"><img src="assets/{shot_name}.jpg" alt="{alt}" loading="lazy"></figure>'
     name = html.escape(DISPLAY_NAMES.get(repo["name"], repo["name"]))
     desc = html.escape(repo.get("description") or "")
     updated = repo["updated_at"][:10]
