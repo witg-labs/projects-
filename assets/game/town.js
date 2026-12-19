@@ -199,7 +199,7 @@
     }
   ];
 
-  // Weighted fishing table (11 species + 3 junk)
+  // Weighted fishing table (12 species + 3 junk)
   var FISH_TABLE = [
     { name: 'Minnow', weight: 22, counts: true, rare: false, minSize: 2, maxSize: 4, note: 'A lively little pond minnow.' },
     { name: 'Sunfish', weight: 16, counts: true, rare: false, minSize: 4, maxSize: 8, note: 'Orange belly catching the light.' },
@@ -207,6 +207,7 @@
     { name: 'Crappie', weight: 10, counts: true, rare: false, minSize: 7, maxSize: 12, note: 'Speckled sides straight out of the brush.' },
     { name: 'Creek Catfish', weight: 10, counts: true, rare: false, minSize: 8, maxSize: 16, note: 'Whiskers twitching from the muddy bottom.' },
     { name: 'Rainbow Trout', weight: 8, counts: true, rare: false, minSize: 8, maxSize: 14, note: 'Cool-water flash with a rose stripe down the flank.' },
+    { name: 'Yellow Perch', weight: 8, counts: true, rare: false, minSize: 6, maxSize: 11, note: 'Golden flanks marked with dark vertical bars.' },
     { name: 'Carp', weight: 6, counts: true, rare: false, minSize: 14, maxSize: 26, note: 'Heavy bronze scales churning the shallow water.' },
     { name: 'Largemouth Bass', weight: 6, counts: true, rare: false, minSize: 12, maxSize: 22, note: 'A solid fight on a light line.' },
     { name: 'Snapping Turtle', weight: 2, counts: true, rare: false, minSize: 10, maxSize: 16, shell: true, note: 'Ridged shell and a long glare before it slips back in.' },
@@ -220,6 +221,11 @@
   var SPECIES_LIST = FISH_TABLE.filter(function (item) {
     return item.counts;
   });
+
+  /** Return the decoded illustration asset path for a fish or junk item. */
+  function getFishIconSrc(name) {
+    return 'assets/game/fish/' + name.toLowerCase().replace(/\s+/g, '_') + '_icon.png';
+  }
 
   var COLE_HINTS = [
     {
@@ -542,6 +548,18 @@
       var li = document.createElement('li');
       li.className = 'journal-row' + (discovered ? '' : ' undiscovered');
 
+      var iconSlot = document.createElement('span');
+      iconSlot.className = 'journal-icon-slot';
+      if (discovered) {
+        var img = document.createElement('img');
+        img.className = 'journal-icon';
+        img.src = getFishIconSrc(sp.name);
+        img.alt = sp.name;
+        iconSlot.appendChild(img);
+      } else {
+        iconSlot.setAttribute('aria-hidden', 'true');
+      }
+
       var nameSpan = document.createElement('span');
       nameSpan.className = 'journal-name';
       nameSpan.textContent = discovered ? sp.name : '???';
@@ -550,6 +568,7 @@
       metaSpan.className = 'journal-meta';
       metaSpan.textContent = discovered ? (formatFishSize(sp, entry.bestSize) + ' | ' + entry.count + 'x') : '-';
 
+      li.appendChild(iconSlot);
       li.appendChild(nameSpan);
       li.appendChild(metaSpan);
       journalListEl.appendChild(li);
@@ -625,6 +644,20 @@
   }
 
   // --- Dialog State ---
+  var dialogBodyEl = null;
+  var dialogIconEl = null;
+  if (dialogEl && dialogTextEl && dialogTextEl.parentNode === dialogEl) {
+    dialogBodyEl = document.createElement('div');
+    dialogBodyEl.className = 'rpg-dialog-body';
+    dialogIconEl = document.createElement('img');
+    dialogIconEl.className = 'rpg-dialog-icon';
+    dialogIconEl.hidden = true;
+    dialogIconEl.alt = '';
+    dialogEl.insertBefore(dialogBodyEl, dialogTextEl);
+    dialogBodyEl.appendChild(dialogIconEl);
+    dialogBodyEl.appendChild(dialogTextEl);
+  }
+
   var dialog = {
     open: false,
     speaker: '',
@@ -635,7 +668,7 @@
     typeAccum: 0
   };
 
-  function openDialog(speaker, lines, links) {
+  function openDialog(speaker, lines, links, options) {
     closeJournal();
     clearPath();
     dialog.open = true;
@@ -646,6 +679,18 @@
     dialog.charIndex = 0;
     dialog.typeAccum = 0;
 
+    if (dialogIconEl) {
+      if (options && options.icon) {
+        dialogIconEl.src = options.icon;
+        dialogIconEl.alt = options.iconAlt || '';
+        dialogIconEl.hidden = false;
+      } else {
+        dialogIconEl.hidden = true;
+        dialogIconEl.removeAttribute('src');
+        dialogIconEl.alt = '';
+      }
+    }
+
     speakerEl.textContent = speaker;
     renderDialogLinks();
     renderDialogText();
@@ -655,6 +700,11 @@
   function closeDialog() {
     if (!dialog.open) return;
     dialog.open = false;
+    if (dialogIconEl) {
+      dialogIconEl.hidden = true;
+      dialogIconEl.removeAttribute('src');
+      dialogIconEl.alt = '';
+    }
     dialogEl.classList.remove('open');
   }
 
@@ -869,7 +919,10 @@
         if (hotStreak >= 3) {
           lines.push('Hot streak: ' + hotStreak);
         }
-        openDialog('Catch!', [lines.join('\n')]);
+        openDialog('Catch!', [lines.join('\n')], null, {
+          icon: getFishIconSrc(item.name),
+          iconAlt: item.name
+        });
       } else {
         var junkLines = [
           'You hauled up ' + articleFor(item.name) + item.name + '. ' + item.note + ' Session catches: ' + catchCount + '.'
@@ -881,7 +934,10 @@
             junkLines.push('Three lures salvaged. Your tackle is working better now, and rare fish are more likely to bite.');
           }
         }
-        openDialog('Catch!', [junkLines.join('\n')]);
+        openDialog('Catch!', [junkLines.join('\n')], null, {
+          icon: getFishIconSrc(item.name),
+          iconAlt: item.name
+        });
       }
       return true;
     }
