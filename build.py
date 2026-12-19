@@ -170,6 +170,15 @@ TEMPLATE = """<!DOCTYPE html>
 {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Projects · Written In The Genome", "url": "https://projects.writteninthegenome.blog/", "description": "The standards, systems, and tools built by Written In The Genome.", "author": {"@type": "Person", "name": "Jequan Davis", "url": "https://writteninthegenome.blog/"}, "hasPart": [{"@type": "SoftwareApplication", "name": "Genotype Scout", "url": "https://scout.writteninthegenome.blog/", "applicationCategory": "UtilitiesApplication"}, {"@type": "WebSite", "name": "Tidewater Creole Family Archive", "url": "https://writteninthegenome.blog/tidewater-creole-family-archive/"}, {"@type": "CreativeWork", "name": "VLGS: Verified Lineage Genealogy Standard", "url": "https://writteninthegenome.blog/vlgs/"}, {"@type": "SoftwareSourceCode", "name": "Little Brother", "url": "https://github.com/witg-labs/little-brother", "codeRepository": "https://github.com/witg-labs/little-brother"}]}
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3V9VP2FDE1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-3V9VP2FDE1');
+</script>
 <script type="speculationrules">
 {"prefetch": [{"where": {"selector_matches": ".btn"}, "eagerness": "moderate"}]}
 </script>
