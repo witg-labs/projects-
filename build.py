@@ -26,7 +26,7 @@ ROMAN = ["I", "II", "III", "IV", "V", "VI"]
 GROUPS = [
     ("Flagships", [
         ("Genotype-Scout", "https://scout.writteninthegenome.blog/"),
-        ("Tidewater-Creole-Archive", None),
+        ("Tidewater-Creole-Archive", "https://familyarchive.writteninthegenome.blog"),
     ]),
     ("Standards", [
         ("Verified-Lineage-Genealogy-Standard", None),
@@ -36,10 +36,17 @@ GROUPS = [
         ("hard-memory-template", None),
     ]),
     ("Free Tools", [
-        ("Haplotype-Scout", None),
-        ("DNA-SuperKit-Builder", None),
-        ("Chromosome-Phaser-Studio", None),
+        ("Haplotype-Scout", "https://haplotype.writteninthegenome.blog"),
+        ("DNA-SuperKit-Builder", "https://merge.writteninthegenome.blog"),
+        ("Chromosome-Phaser-Studio", "https://phaser.writteninthegenome.blog"),
     ]),
+]
+
+GAME_ASSETS = [
+    "grass.png", "grass_tufts.png", "path_straight.png", "path_corner.png",
+    "flowers.png", "water.png", "shoreline.png", "fence.png", "mailbox.png",
+    "signpost.png", "tree_round.png", "tree_apple.png", "house.png",
+    "house_wide.png", "lab.png", "hero_sheet.png", "npcs_sheet.png",
 ]
 
 DISPLAY_NAMES = {
@@ -114,6 +121,22 @@ def helix_svg():
     )
 
 
+def static_plate(number, name, desc, topics, primary_label, primary_url, secondary_label=None, secondary_url=None):
+    topics_html = f'<span class="topics">{html.escape(topics)}</span>' if topics else ""
+    sec = f'<a class="btn ghost" href="{html.escape(secondary_url)}">{html.escape(secondary_label)}<span class="arr">&rarr;</span></a>' if secondary_url else ""
+    return f"""      <article class="plate reveal">
+        <div class="plate-num" aria-hidden="true">{number:02d}</div>
+        <div class="plate-body">
+          <h3>{html.escape(name)}</h3>
+          <p class="desc">{html.escape(desc)}</p>
+          <p class="meta">{topics_html}<span class="updated">Town Directory</span></p>
+          <p class="links"><a class="btn" href="{html.escape(primary_url)}">{html.escape(primary_label)}<span class="arr">&rarr;</span></a>{sec}</p>
+        </div>
+        <div class="glow" aria-hidden="true"></div>
+        <div class="sheen" aria-hidden="true"></div>
+      </article>"""
+
+
 def main():
     repos = fetch_repos()
     sections = []
@@ -128,6 +151,16 @@ def main():
                 continue
             number += 1
             plates.append(plate(repo, live_url, number))
+        if group_name == "Free Tools":
+            number += 1
+            plates.append(static_plate(
+                number,
+                "GED Scout",
+                "A companion genealogy tool in development. It has no public deployment of its own yet.",
+                "genealogy · gedcom",
+                "Projects Hub",
+                "https://projects.writteninthegenome.blog",
+            ))
         if plates:
             sections.append(
                 f'    <section class="chapter" id="chapter-{idx + 1}">\n'
@@ -138,11 +171,37 @@ def main():
             )
     if missing:
         raise SystemExit(f"repos not found on GitHub: {missing}")
+    number += 1
+    github_plate = static_plate(
+        number,
+        "GitHub · witg-labs",
+        "All public repositories, specifications, and open-source tools from Written In The Genome live on GitHub.",
+        "open source · repositories",
+        "Open GitHub",
+        "https://github.com/witg-labs",
+        "Read the Blog",
+        "https://writteninthegenome.blog",
+    )
+    sections.append(
+        '    <section class="chapter" id="chapter-5">\n'
+        '      <header class="chapter-head reveal"><span class="roman">Chapter V</span>'
+        '<h2>Source &amp; Community</h2></header>\n'
+        + github_plate
+        + "\n    </section>"
+    )
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     helix_div = f'<div class="helix reveal">{helix_svg()}</div>'
-    page = TEMPLATE.replace("<!--SECTIONS-->", ("\n" + helix_div + "\n").join(sections)).replace("<!--BUILT-->", built)
+    preloads = "\n".join(
+        f'<link rel="preload" as="image" href="assets/game/{name}">' for name in GAME_ASSETS
+    )
+    page = (
+        TEMPLATE
+        .replace("<!--GAME_PRELOADS-->", preloads)
+        .replace("<!--SECTIONS-->", ("\n" + helix_div + "\n").join(sections))
+        .replace("<!--BUILT-->", built)
+    )
     OUT.write_text(page, encoding="utf-8")
-    print(f"built {OUT} with {number} repos, {built}")
+    print(f"built {OUT} with {number} entries, {built}")
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -182,6 +241,8 @@ TEMPLATE = """<!DOCTYPE html>
 <script type="speculationrules">
 {"prefetch": [{"where": {"selector_matches": ".btn"}, "eagerness": "moderate"}]}
 </script>
+<link rel="stylesheet" href="assets/game/town.css">
+<!--GAME_PRELOADS-->
 <style>
   @property --sheen-x { syntax: '<percentage>'; inherits: false; initial-value: -30%; }
   @property --glow-a { syntax: '<color>'; inherits: false; initial-value: #c9a227; }
@@ -313,16 +374,67 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="topbar" id="topbar">
   <div class="topbar-in">
     <a class="mark" href="#top">Written In The Genome</a>
-    <nav id="chapnav" aria-label="Chapters"></nav>
+    <nav id="chapnav" aria-label="Navigation">
+      <a href="#town">Town</a>
+      <a href="#directory">Directory</a>
+    </nav>
   </div>
 </div>
-<div class="wrap" id="top">
-  <header class="masthead">
-    <p class="brand">Written In The Genome</p>
+<div id="top">
+  <section class="town-section" id="town" aria-label="Projects Town">
+    <div class="town-intro">
+      <p class="brand">Written In The Genome</p>
+      <h1>Projects Town</h1>
+      <p class="town-sub">Explore the town to launch tools, talk with neighbors, check the mailbox, or fish by the pond.</p>
+    </div>
+    <div class="town-cabinet">
+      <div class="town-stage">
+        <canvas id="town-canvas" width="768" height="576" aria-label="Interactive pixel-art projects town"></canvas>
+        <div class="town-hud">
+          <div class="hud-left">
+            <span class="hud-chip zone" id="zone-chip">Town Square</span>
+            <span class="hud-chip catch" id="catch-chip">Catches: 0</span>
+          </div>
+          <span class="hud-chip hint" id="action-hint"></span>
+        </div>
+        <div class="zone-toast" id="zone-toast" role="status" aria-live="polite"></div>
+        <div class="rpg-dialog" id="rpg-dialog" role="dialog" aria-live="polite" aria-label="Town dialog">
+          <div class="rpg-dialog-head">
+            <span class="rpg-speaker" id="rpg-speaker"></span>
+            <span class="rpg-page" id="rpg-page"></span>
+          </div>
+          <p class="rpg-text" id="rpg-text"></p>
+          <div class="rpg-footer">
+            <div class="rpg-links" id="rpg-links"></div>
+            <div class="rpg-actions">
+              <button type="button" class="rpg-btn" id="rpg-next">Next (A)</button>
+              <button type="button" class="rpg-btn" id="rpg-close">Close (B)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="town-pad" id="town-pad" aria-label="Game controls">
+        <div class="stick-well" id="town-stick" role="application" aria-label="Directional stick">
+          <div class="stick-knob" id="town-knob"></div>
+        </div>
+        <div class="pad-legend">
+          <div><strong>Move:</strong> Stick, Tap/Drag, WASD, Arrows</div>
+          <div><strong>Interact:</strong> A (Z / Space / Enter) &middot; <strong>Cancel:</strong> B (X / Esc)</div>
+        </div>
+        <div class="pad-buttons">
+          <button type="button" class="pad-btn pad-btn-b" id="btn-b" aria-label="B button">B</button>
+          <button type="button" class="pad-btn pad-btn-a" id="btn-a" aria-label="A button">A</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap">
+  <header class="directory-head" id="directory">
+    <p class="brand">Town Directory</p>
     <div class="rule" aria-hidden="true"></div>
-    <h1>Projects</h1>
+    <h2>Projects Ledger</h2>
     <p class="lede">The standards, systems, and tools behind the blog, kept as a ledger rather than a showcase. Everything here is built and maintained by one person, and every project lives in the open on GitHub.</p>
-    <p class="cue">The Ledger<span class="stem" aria-hidden="true"></span></p>
+    <p class="cue">The Directory<span class="stem" aria-hidden="true"></span></p>
   </header>
   <main>
 <!--SECTIONS-->
@@ -330,6 +442,7 @@ TEMPLATE = """<!DOCTYPE html>
   <footer>
     <p>Written In The Genome · <a href="https://writteninthegenome.blog">the blog</a> · <a href="https://github.com/witg-labs">github.com/witg-labs</a></p>
   </footer>
+  </div>
 </div>
 <button class="to-top" id="toTop" aria-label="Back to top">&uarr;</button>
 <script>
@@ -509,6 +622,7 @@ TEMPLATE = """<!DOCTYPE html>
   }, { passive: true });
   toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 </script>
+<script defer src="assets/game/town.js"></script>
 </body>
 </html>
 """
