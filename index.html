@@ -222,14 +222,35 @@
             </div>
           </div>
         </div>
+        <div class="journal-panel" id="journal-panel" role="dialog" aria-modal="true" aria-label="Fish Journal">
+          <div class="journal-head">
+            <span class="journal-title">Fish Journal</span>
+            <button type="button" class="rpg-btn" id="journal-close">Close (B)</button>
+          </div>
+          <ul class="journal-list" id="journal-list"></ul>
+          <div class="journal-footer">
+            <div class="journal-stats" id="journal-stats"></div>
+            <div class="journal-reset-wrap">
+              <button type="button" class="journal-reset-btn" id="journal-reset">Reset journal</button>
+              <span class="journal-confirm" id="journal-confirm" hidden>
+                <span>Clear journal?</span>
+                <button type="button" class="rpg-btn journal-confirm-yes" id="journal-confirm-yes">Confirm</button>
+                <button type="button" class="rpg-btn" id="journal-confirm-no">Cancel</button>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="town-pad" id="town-pad" aria-label="Game controls">
         <div class="stick-well" id="town-stick" role="application" aria-label="Directional stick">
           <div class="stick-knob" id="town-knob"></div>
         </div>
-        <div class="pad-legend">
-          <div><strong>Move:</strong> Stick, Tap/Drag, WASD, Arrows</div>
-          <div><strong>Interact:</strong> A (Z / Space / Enter) &middot; <strong>Cancel:</strong> B (X / Esc)</div>
+        <div class="pad-center">
+          <div class="pad-legend">
+            <div><strong>Move:</strong> Stick, Tap/Drag, WASD, Arrows</div>
+            <div><strong>Interact:</strong> A (Z / Space / Enter) &middot; <strong>Cancel:</strong> B (X / Esc)</div>
+          </div>
+          <button type="button" class="pad-journal-btn" id="btn-journal" aria-label="Open Fish Journal">Journal</button>
         </div>
         <div class="pad-buttons">
           <button type="button" class="pad-btn pad-btn-b" id="btn-b" aria-label="B button">B</button>

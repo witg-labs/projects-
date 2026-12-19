@@ -8,7 +8,15 @@
   var TILE = 64;
   var STEP_MS = 165;
   var CAST_MS = 650;
-  var BITE_MS = 1350;
+  var CHARGE_MED_MS = 300;
+  var CHARGE_FAR_MS = 650;
+  var CHARGE_MAX_MS = 900;
+  var BITE_WINDOWS = {
+    short: 1600,
+    medium: 1350,
+    far: 1000
+  };
+  var JOURNAL_STORAGE_KEY = 'witg-town-journal-v1';
   var DEAD_ZONE = 0.20;
 
   var canvas = document.getElementById('town-canvas');
@@ -29,10 +37,20 @@
   var dlgNextBtn = document.getElementById('rpg-next');
   var dlgCloseBtn = document.getElementById('rpg-close');
 
+  var journalPanelEl = document.getElementById('journal-panel');
+  var journalListEl = document.getElementById('journal-list');
+  var journalStatsEl = document.getElementById('journal-stats');
+  var journalCloseBtn = document.getElementById('journal-close');
+  var journalResetBtn = document.getElementById('journal-reset');
+  var journalConfirmEl = document.getElementById('journal-confirm');
+  var journalConfirmYesBtn = document.getElementById('journal-confirm-yes');
+  var journalConfirmNoBtn = document.getElementById('journal-confirm-no');
+
   var stickEl = document.getElementById('town-stick');
   var knobEl = document.getElementById('town-knob');
   var btnA = document.getElementById('btn-a');
   var btnB = document.getElementById('btn-b');
+  var btnJournal = document.getElementById('btn-journal');
 
   // --- Load Sprites ---
   var ASSET_NAMES = [
@@ -181,14 +199,45 @@
     }
   ];
 
-  // Weighted fishing table
+  // Weighted fishing table (11 species + 3 junk)
   var FISH_TABLE = [
-    { name: 'Minnow', weight: 32, counts: true, note: 'A lively little pond minnow.' },
-    { name: 'Bluegill', weight: 28, counts: true, note: 'Bright fins flashing in the sun.' },
-    { name: 'Creek Catfish', weight: 18, counts: true, note: 'Whiskers twitching from the muddy bottom.' },
-    { name: 'Largemouth Bass', weight: 12, counts: true, note: 'A solid fight on a light line.' },
-    { name: 'Old Boot', weight: 7, counts: false, note: 'Waterlogged leather. Does not count toward your catch total.' },
-    { name: 'Golden Koi', weight: 3, counts: true, note: 'Rare catch! Bright gold scales shimmering in the afternoon light.' }
+    { name: 'Minnow', weight: 22, counts: true, rare: false, minSize: 2, maxSize: 4, note: 'A lively little pond minnow.' },
+    { name: 'Sunfish', weight: 16, counts: true, rare: false, minSize: 4, maxSize: 8, note: 'Orange belly catching the light.' },
+    { name: 'Bluegill', weight: 16, counts: true, rare: false, minSize: 5, maxSize: 10, note: 'Bright fins flashing in the sun.' },
+    { name: 'Crappie', weight: 10, counts: true, rare: false, minSize: 7, maxSize: 12, note: 'Speckled sides straight out of the brush.' },
+    { name: 'Creek Catfish', weight: 10, counts: true, rare: false, minSize: 8, maxSize: 16, note: 'Whiskers twitching from the muddy bottom.' },
+    { name: 'Rainbow Trout', weight: 8, counts: true, rare: false, minSize: 8, maxSize: 14, note: 'Cool-water flash with a rose stripe down the flank.' },
+    { name: 'Carp', weight: 6, counts: true, rare: false, minSize: 14, maxSize: 26, note: 'Heavy bronze scales churning the shallow water.' },
+    { name: 'Largemouth Bass', weight: 6, counts: true, rare: false, minSize: 12, maxSize: 22, note: 'A solid fight on a light line.' },
+    { name: 'Snapping Turtle', weight: 2, counts: true, rare: false, minSize: 10, maxSize: 16, shell: true, note: 'Ridged shell and a long glare before it slips back in.' },
+    { name: 'Albino Catfish', weight: 1, counts: true, rare: true, minSize: 12, maxSize: 20, note: 'Rare catch! Pale whiskered shadow from the deep end.' },
+    { name: 'Golden Koi', weight: 1, counts: true, rare: true, minSize: 14, maxSize: 24, note: 'Rare catch! Bright gold scales shimmering in the water.' },
+    { name: 'Old Boot', weight: 6, counts: false, rare: false, note: 'Waterlogged leather. Does not count toward your catch total.' },
+    { name: 'Rusty Can', weight: 4, counts: false, rare: false, note: 'Dented tin from the pond bed. Does not count toward your catch total.' },
+    { name: 'Lost Lure', weight: 3, counts: false, rare: false, note: 'Someone snagged this on an earlier cast. Does not count toward your catch total.' }
+  ];
+
+  var SPECIES_LIST = FISH_TABLE.filter(function (item) {
+    return item.counts;
+  });
+
+  var COLE_HINTS = [
+    {
+      species: 'Golden Koi',
+      line: 'Folks say a Golden Koi swims near dusk. Try casting around sunset if you want a real shot at one.'
+    },
+    {
+      species: 'Albino Catfish',
+      line: 'An Albino Catfish sticks to the bottom after dark. Come back at night and keep your line in the water.'
+    },
+    {
+      species: 'Snapping Turtle',
+      line: 'Snapping Turtles stay out past the shallows. Hold A to charge a far cast if you want to reach them.'
+    },
+    {
+      species: 'Rainbow Trout',
+      line: 'Rainbow Trout feed best right after sunup. Drop a line at dawn and you will see more of them.'
+    }
   ];
 
   // Build lookup grid
@@ -350,7 +399,15 @@
     stepToggle: 0
   };
 
-  // --- Zone System ---
+  // --- Zone & Time of Day System ---
+  function getTimePeriod(date) {
+    var h = (date || new Date()).getHours();
+    if (h >= 5 && h < 8) return 'Dawn';
+    if (h >= 8 && h < 17) return 'Day';
+    if (h >= 17 && h < 20) return 'Dusk';
+    return 'Night';
+  }
+
   function getZone(x, y) {
     if (y <= 6 && x <= 11) return 'Northwest Houses';
     if (y <= 6 && x >= 12) return 'Northeast Houses';
@@ -359,10 +416,26 @@
     return 'Town Square';
   }
 
+  function formatZoneLabel(zoneName) {
+    if (zoneName === 'Pondside') {
+      return zoneName + ', ' + getTimePeriod();
+    }
+    return zoneName;
+  }
+
   var currentZone = getZone(hero.tx, hero.ty);
   var visitedZones = {};
   visitedZones[currentZone] = true;
   var toastTimer = null;
+  var zoneClockAccum = 0;
+
+  function updateZoneChip() {
+    if (!zoneChip) return;
+    var label = formatZoneLabel(currentZone);
+    if (zoneChip.textContent !== label) {
+      zoneChip.textContent = label;
+    }
+  }
 
   function showZoneToast(name) {
     if (!zoneToast) return;
@@ -378,14 +451,178 @@
     var z = getZone(x, y);
     if (z !== currentZone) {
       currentZone = z;
-      if (zoneChip) zoneChip.textContent = z;
+      updateZoneChip();
       if (!visitedZones[z]) {
         visitedZones[z] = true;
         showZoneToast(z);
       }
     }
   }
-  if (zoneChip) zoneChip.textContent = currentZone;
+  updateZoneChip();
+
+  // --- Fish Journal Storage & Panel ---
+  var journal = {
+    open: false,
+    confirmReset: false
+  };
+
+  function createEmptyJournal() {
+    return { totalCatches: 0, species: {} };
+  }
+
+  function loadJournalData() {
+    try {
+      if (!window.localStorage) return createEmptyJournal();
+      var raw = window.localStorage.getItem(JOURNAL_STORAGE_KEY);
+      if (!raw) return createEmptyJournal();
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return createEmptyJournal();
+      var out = createEmptyJournal();
+      if (typeof parsed.totalCatches === 'number' && isFinite(parsed.totalCatches) && parsed.totalCatches >= 0) {
+        out.totalCatches = Math.floor(parsed.totalCatches);
+      }
+      if (parsed.species && typeof parsed.species === 'object') {
+        SPECIES_LIST.forEach(function (sp) {
+          var entry = parsed.species[sp.name];
+          if (entry && typeof entry === 'object') {
+            var c = typeof entry.count === 'number' && isFinite(entry.count) && entry.count > 0 ? Math.floor(entry.count) : 0;
+            var b = typeof entry.bestSize === 'number' && isFinite(entry.bestSize) && entry.bestSize > 0 ? Math.round(entry.bestSize * 10) / 10 : 0;
+            if (c > 0) {
+              out.species[sp.name] = { count: c, bestSize: b };
+            }
+          }
+        });
+      }
+      return out;
+    } catch (_) {
+      return createEmptyJournal();
+    }
+  }
+
+  var journalData = loadJournalData();
+
+  function saveJournalData() {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(journalData));
+    } catch (_) {}
+  }
+
+  function formatFishSize(item, size) {
+    return size.toFixed(1) + ' in.' + (item.shell ? ' (shell)' : '');
+  }
+
+  function recordJournalCatch(item, size) {
+    var existing = journalData.species[item.name];
+    var isNewSpecies = !existing || existing.count === 0;
+    var isNewBest = !isNewSpecies && size > existing.bestSize;
+    journalData.totalCatches += 1;
+    if (isNewSpecies) {
+      journalData.species[item.name] = { count: 1, bestSize: size };
+    } else {
+      existing.count += 1;
+      if (size > existing.bestSize) {
+        existing.bestSize = size;
+      }
+    }
+    saveJournalData();
+    if (journal.open) renderJournal();
+    return { isNewSpecies: isNewSpecies, isNewBest: isNewBest };
+  }
+
+  function renderJournal() {
+    if (!journalListEl || !journalStatsEl) return;
+    journalListEl.innerHTML = '';
+    var found = 0;
+    SPECIES_LIST.forEach(function (sp) {
+      var entry = journalData.species[sp.name];
+      var discovered = entry && entry.count > 0;
+      if (discovered) found += 1;
+
+      var li = document.createElement('li');
+      li.className = 'journal-row' + (discovered ? '' : ' undiscovered');
+
+      var nameSpan = document.createElement('span');
+      nameSpan.className = 'journal-name';
+      nameSpan.textContent = discovered ? sp.name : '???';
+
+      var metaSpan = document.createElement('span');
+      metaSpan.className = 'journal-meta';
+      metaSpan.textContent = discovered ? (formatFishSize(sp, entry.bestSize) + ' | ' + entry.count + 'x') : '-';
+
+      li.appendChild(nameSpan);
+      li.appendChild(metaSpan);
+      journalListEl.appendChild(li);
+    });
+
+    journalStatsEl.textContent = 'Total catches: ' + journalData.totalCatches + ' | Species: ' + found + '/' + SPECIES_LIST.length;
+    if (journalConfirmEl) journalConfirmEl.hidden = !journal.confirmReset;
+    if (journalResetBtn) journalResetBtn.hidden = journal.confirmReset;
+  }
+
+  function openJournal() {
+    if (!journalPanelEl || fishing.state !== 'idle') return;
+    if (dialog.open) closeDialog();
+    clearPath();
+    journal.open = true;
+    journal.confirmReset = false;
+    renderJournal();
+    journalPanelEl.classList.add('open');
+    if (btnJournal) btnJournal.classList.add('active');
+  }
+
+  function closeJournal() {
+    if (!journal.open || !journalPanelEl) return;
+    journal.open = false;
+    journal.confirmReset = false;
+    if (journalConfirmEl) journalConfirmEl.hidden = true;
+    if (journalResetBtn) journalResetBtn.hidden = false;
+    journalPanelEl.classList.remove('open');
+    if (btnJournal) btnJournal.classList.remove('active');
+  }
+
+  function toggleJournal() {
+    if (journal.open) closeJournal();
+    else openJournal();
+  }
+
+  if (btnJournal) {
+    btnJournal.addEventListener('click', function (e) {
+      e.stopPropagation();
+      btnJournal.blur();
+      toggleJournal();
+    });
+  }
+  if (journalCloseBtn) {
+    journalCloseBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      journalCloseBtn.blur();
+      closeJournal();
+    });
+  }
+  if (journalResetBtn) {
+    journalResetBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      journal.confirmReset = true;
+      renderJournal();
+    });
+  }
+  if (journalConfirmNoBtn) {
+    journalConfirmNoBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      journal.confirmReset = false;
+      renderJournal();
+    });
+  }
+  if (journalConfirmYesBtn) {
+    journalConfirmYesBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      journalData = createEmptyJournal();
+      saveJournalData();
+      journal.confirmReset = false;
+      renderJournal();
+    });
+  }
 
   // --- Dialog State ---
   var dialog = {
@@ -399,6 +636,7 @@
   };
 
   function openDialog(speaker, lines, links) {
+    closeJournal();
     clearPath();
     dialog.open = true;
     dialog.speaker = speaker;
@@ -423,6 +661,19 @@
   function renderDialogLinks() {
     dialogLinksEl.innerHTML = '';
     dialog.links.forEach(function (lnk) {
+      if (lnk.onClick) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rpg-link' + (lnk.secondary ? ' secondary' : '');
+        btn.textContent = lnk.label;
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          btn.blur();
+          lnk.onClick();
+        });
+        dialogLinksEl.appendChild(btn);
+        return;
+      }
       var a = document.createElement('a');
       a.className = 'rpg-link' + (lnk.secondary ? ' secondary' : '');
       a.href = lnk.url;
@@ -461,11 +712,13 @@
 
   dlgNextBtn.addEventListener('click', function (e) {
     e.stopPropagation();
+    dlgNextBtn.blur();
     advanceDialog();
   });
 
   dlgCloseBtn.addEventListener('click', function (e) {
     e.stopPropagation();
+    dlgCloseBtn.blur();
     closeDialog();
   });
 
@@ -476,58 +729,159 @@
 
   // --- Fishing State ---
   var catchCount = 0;
+  var hotStreak = 0;
+  var lostLures = 0;
+  var lureBonusNotified = false;
   var fishing = {
-    state: 'idle', // 'idle' | 'casting' | 'waiting' | 'bite'
+    state: 'idle', // 'idle' | 'charging' | 'casting' | 'waiting' | 'bite'
     elapsed: 0,
+    chargeElapsed: 0,
+    zone: 'short', // 'short' | 'medium' | 'far'
+    biteWindow: BITE_WINDOWS.medium,
     waitDuration: 3000,
     waterX: 0,
-    waterY: 0
+    waterY: 0,
+    chargeSource: null
   };
 
-  function rollFish() {
+  function getCastZone(ms) {
+    if (ms < CHARGE_MED_MS) return 'short';
+    if (ms <= CHARGE_FAR_MS) return 'medium';
+    return 'far';
+  }
+
+  function articleFor(name) {
+    return /^[AEIOU]/i.test(name) ? 'an ' : 'a ';
+  }
+
+  function rollFishSize(item) {
+    var raw = item.minSize + Math.random() * (item.maxSize - item.minSize);
+    return Math.round(raw * 10) / 10;
+  }
+
+  function getEffectiveWeight(item, castZone, period) {
+    var w = item.weight;
+    if (item.rare) {
+      if (castZone === 'short') w *= 0.6;
+      else if (castZone === 'far') w *= 1.6;
+      if (hotStreak >= 5) w *= 2;
+      else if (hotStreak >= 3) w *= 1.5;
+      if (lostLures >= 3) w *= 1.5;
+    }
+    if (castZone === 'far' && item.name === 'Snapping Turtle') {
+      w *= 2;
+    }
+    if (period === 'Dawn' && item.name === 'Rainbow Trout') {
+      w *= 2;
+    } else if (period === 'Day' && (item.name === 'Sunfish' || item.name === 'Bluegill')) {
+      w *= 1.3;
+    } else if (period === 'Dusk') {
+      if (item.name === 'Golden Koi') w *= 3;
+      else if (item.name === 'Largemouth Bass') w *= 1.5;
+    } else if (period === 'Night') {
+      if (item.name === 'Creek Catfish') w *= 2;
+      else if (item.name === 'Albino Catfish') w *= 3;
+    }
+    return w;
+  }
+
+  function rollFish(castZone, period) {
     var total = 0;
-    for (var i = 0; i < FISH_TABLE.length; i++) total += FISH_TABLE[i].weight;
+    var weights = [];
+    for (var i = 0; i < FISH_TABLE.length; i++) {
+      var w = getEffectiveWeight(FISH_TABLE[i], castZone, period);
+      weights.push(w);
+      total += w;
+    }
     var r = Math.random() * total;
     for (var j = 0; j < FISH_TABLE.length; j++) {
-      r -= FISH_TABLE[j].weight;
+      r -= weights[j];
       if (r <= 0) return FISH_TABLE[j];
     }
     return FISH_TABLE[0];
   }
 
-  function startFishing(wx, wy) {
+  function startCharge(wx, wy, source) {
     clearPath();
+    fishing.state = 'charging';
+    fishing.elapsed = 0;
+    fishing.chargeElapsed = 0;
+    fishing.zone = 'short';
+    fishing.waterX = wx;
+    fishing.waterY = wy;
+    fishing.chargeSource = source || null;
+  }
+
+  function releaseCharge() {
+    if (fishing.state !== 'charging') return;
+    var zone = getCastZone(fishing.chargeElapsed);
+    fishing.chargeSource = null;
+    startFishing(fishing.waterX, fishing.waterY, zone);
+  }
+
+  function startFishing(wx, wy, zone) {
+    clearPath();
+    var z = zone || 'short';
     fishing.state = 'casting';
     fishing.elapsed = 0;
+    fishing.chargeElapsed = 0;
+    fishing.zone = z;
+    fishing.biteWindow = BITE_WINDOWS[z] || BITE_WINDOWS.medium;
     fishing.waitDuration = 2200 + Math.random() * 3800;
     fishing.waterX = wx;
     fishing.waterY = wy;
+    fishing.chargeSource = null;
   }
 
   function cancelFishing() {
     fishing.state = 'idle';
     fishing.elapsed = 0;
+    fishing.chargeElapsed = 0;
+    fishing.chargeSource = null;
   }
 
   function handleFishingA() {
     if (fishing.state === 'waiting') {
       cancelFishing();
+      hotStreak = 0;
       openDialog('Fishing', ['You reeled in before the bite and scared the fish off.']);
       return true;
     }
     if (fishing.state === 'bite') {
-      var item = rollFish();
+      var castZone = fishing.zone;
+      var period = getTimePeriod();
+      var item = rollFish(castZone, period);
       cancelFishing();
       if (item.counts) {
         catchCount += 1;
+        hotStreak += 1;
         if (catchChip) catchChip.textContent = 'Catches: ' + catchCount;
-        openDialog('Catch!', [
-          'You reeled in a ' + item.name + '! ' + item.note + ' Session catches: ' + catchCount + '.'
-        ]);
+        var size = rollFishSize(item);
+        var record = recordJournalCatch(item, size);
+        var lines = [
+          'Caught ' + articleFor(item.name) + item.name + '! ' + formatFishSize(item, size) + ' ' + item.note + ' Session catches: ' + catchCount + '.'
+        ];
+        if (record.isNewSpecies) {
+          lines.push('New species for the journal!');
+        } else if (record.isNewBest) {
+          lines.push('New best!');
+        }
+        if (hotStreak >= 3) {
+          lines.push('Hot streak: ' + hotStreak);
+        }
+        openDialog('Catch!', [lines.join('\n')]);
       } else {
-        openDialog('Catch!', [
-          'You hauled up an ' + item.name + '. ' + item.note + ' Session catches: ' + catchCount + '.'
-        ]);
+        var junkLines = [
+          'You hauled up ' + articleFor(item.name) + item.name + '. ' + item.note + ' Session catches: ' + catchCount + '.'
+        ];
+        if (item.name === 'Lost Lure') {
+          lostLures += 1;
+          if (lostLures === 3 && !lureBonusNotified) {
+            lureBonusNotified = true;
+            junkLines.push('Three lures salvaged. Your tackle is working better now, and rare fish are more likely to bite.');
+          }
+        }
+        openDialog('Catch!', [junkLines.join('\n')]);
       }
       return true;
     }
@@ -589,6 +943,32 @@
     return null;
   }
 
+  function getColeHintLine() {
+    for (var i = 0; i < COLE_HINTS.length; i++) {
+      var h = COLE_HINTS[i];
+      var entry = journalData.species[h.species];
+      if (!entry || entry.count === 0) {
+        return h.line;
+      }
+    }
+    return 'You have already landed the toughest catches in this pond. Check the journal to see what else is left.';
+  }
+
+  function openColeDialog(npc) {
+    var lines = npc.lines.slice();
+    lines.push(getColeHintLine());
+    lines.push('Want to check your catches and best sizes? You can open your fish journal from here.');
+    openDialog(npc.name, lines, [
+      {
+        label: 'Open Journal',
+        onClick: function () {
+          closeDialog();
+          openJournal();
+        }
+      }
+    ]);
+  }
+
   function interactAt(tx, ty) {
     var info = inspectTarget(tx, ty);
     if (!info) return false;
@@ -610,17 +990,22 @@
       if (hero.tx < npc.x) npc.dir = 'left';
       else if (hero.tx > npc.x) npc.dir = 'right';
       else npc.dir = 'down';
-      openDialog(npc.name, npc.lines);
+      if (npc.id === 'cole') {
+        openColeDialog(npc);
+      } else {
+        openDialog(npc.name, npc.lines);
+      }
       return true;
     }
     if (info.kind === 'water') {
-      startFishing(info.x, info.y);
+      startFishing(info.x, info.y, 'short');
       return true;
     }
     return false;
   }
 
   function pressA() {
+    if (journal.open) return;
     if (dialog.open) {
       advanceDialog();
       return;
@@ -635,6 +1020,10 @@
   }
 
   function pressB() {
+    if (journal.open) {
+      closeJournal();
+      return;
+    }
     if (dialog.open) {
       closeDialog();
       return;
@@ -700,8 +1089,8 @@
     return null;
   }
 
-  function handleCanvasTileSelect(gx, gy) {
-    if (dialog.open || fishing.state !== 'idle') return;
+  function handleCanvasTileSelect(gx, gy, pointerId) {
+    if (dialog.open || journal.open || fishing.state !== 'idle') return;
     var startX = hero.moving ? hero.toX : hero.tx;
     var startY = hero.moving ? hero.toY : hero.ty;
     var k = key(gx, gy);
@@ -730,7 +1119,11 @@
       var manhattan = Math.abs(hero.tx - gx) + Math.abs(hero.ty - gy);
       if (!hero.moving && manhattan === 1) {
         faceTile(gx, gy);
-        interactAt(gx, gy);
+        if (ground[gy][gx] === 'water' && pointerId !== undefined) {
+          startCharge(gx, gy, { kind: 'canvas', pointerId: pointerId });
+        } else {
+          interactAt(gx, gy);
+        }
         return;
       }
       var resI = findPath(startX, startY, function (x, y) {
@@ -798,8 +1191,18 @@
     if (code === 'KeyZ' || code === 'Space' || code === 'Enter') {
       if (code === 'Enter' && activeTag === 'A') return;
       if (code === 'Space' && activeTag === 'A') return;
-      if (isGameInView() || dialog.open || fishing.state !== 'idle') {
+      if ((code === 'Enter' || code === 'Space') && activeTag === 'BUTTON' && journal.open) return;
+      if (isGameInView() || dialog.open || journal.open || fishing.state !== 'idle') {
         e.preventDefault();
+        if (e.repeat) return;
+        if (!dialog.open && !journal.open && !hero.moving && fishing.state === 'idle') {
+          var v = DIR_VEC[hero.dir];
+          var target = inspectTarget(hero.tx + v.dx, hero.ty + v.dy);
+          if (target && target.kind === 'water') {
+            startCharge(target.x, target.y, { kind: 'key', code: code });
+            return;
+          }
+        }
         pressA();
       }
       return;
@@ -807,7 +1210,7 @@
 
     if (code === 'KeyX' || code === 'Escape' || code === 'Backspace') {
       if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
-      if (isGameInView() || dialog.open || fishing.state !== 'idle') {
+      if (isGameInView() || dialog.open || journal.open || fishing.state !== 'idle') {
         e.preventDefault();
         pressB();
       }
@@ -819,12 +1222,18 @@
     if (dir) {
       heldDirs = heldDirs.filter(function (d) { return d !== dir; });
     }
+    if (fishing.state === 'charging' && fishing.chargeSource && fishing.chargeSource.kind === 'key' && fishing.chargeSource.code === e.code) {
+      releaseCharge();
+    }
   });
 
   window.addEventListener('blur', function () {
     heldDirs = [];
     stickDir = null;
     resetKnob();
+    if (fishing.state === 'charging') {
+      cancelFishing();
+    }
   });
 
   // Canvas pointer tap / drag
@@ -848,11 +1257,11 @@
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     var t = clientToTile(e.clientX, e.clientY);
     lastCanvasTileKey = key(t.x, t.y);
-    handleCanvasTileSelect(t.x, t.y);
+    handleCanvasTileSelect(t.x, t.y, e.pointerId);
   });
 
   canvas.addEventListener('pointermove', function (e) {
-    if (!canvasDragging) return;
+    if (!canvasDragging || fishing.state === 'charging') return;
     var t = clientToTile(e.clientX, e.clientY);
     var tk = key(t.x, t.y);
     if (tk !== lastCanvasTileKey) {
@@ -865,6 +1274,13 @@
     if (!canvasDragging) return;
     canvasDragging = false;
     lastCanvasTileKey = null;
+    if (fishing.state === 'charging' && fishing.chargeSource && fishing.chargeSource.kind === 'canvas' && fishing.chargeSource.pointerId === e.pointerId) {
+      if (e.type === 'pointercancel') {
+        cancelFishing();
+      } else {
+        releaseCharge();
+      }
+    }
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   }
 
@@ -947,7 +1363,35 @@
     btn.addEventListener('pointerleave', clear);
   }
 
-  bindPadButton(btnA, pressA);
+  if (btnA) {
+    btnA.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      btnA.classList.add('pressed');
+      try { btnA.setPointerCapture(e.pointerId); } catch (_) {}
+      if (!dialog.open && !journal.open && !hero.moving && fishing.state === 'idle') {
+        var v = DIR_VEC[hero.dir];
+        var target = inspectTarget(hero.tx + v.dx, hero.ty + v.dy);
+        if (target && target.kind === 'water') {
+          startCharge(target.x, target.y, { kind: 'btnA', pointerId: e.pointerId });
+          return;
+        }
+      }
+      pressA();
+    });
+    var releaseBtnA = function (e) {
+      btnA.classList.remove('pressed');
+      if (fishing.state === 'charging' && fishing.chargeSource && fishing.chargeSource.kind === 'btnA' && fishing.chargeSource.pointerId === e.pointerId) {
+        if (e.type === 'pointercancel') cancelFishing();
+        else releaseCharge();
+      }
+      try { btnA.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    btnA.addEventListener('pointerup', releaseBtnA);
+    btnA.addEventListener('pointercancel', releaseBtnA);
+    btnA.addEventListener('pointerleave', function () {
+      if (fishing.state !== 'charging') btnA.classList.remove('pressed');
+    });
+  }
   bindPadButton(btnB, pressB);
 
   // --- Movement & Step Simulation ---
@@ -971,8 +1415,14 @@
 
   function updateActionHint() {
     if (!actionHint) return;
-    if (dialog.open || hero.moving) {
+    if (dialog.open || journal.open || hero.moving) {
       actionHint.classList.remove('show');
+      return;
+    }
+    if (fishing.state === 'charging') {
+      var zoneLabel = fishing.zone.charAt(0).toUpperCase() + fishing.zone.slice(1);
+      actionHint.textContent = 'Cast: ' + zoneLabel + ' (Release to cast)';
+      actionHint.classList.add('show');
       return;
     }
     if (fishing.state === 'waiting') {
@@ -1001,6 +1451,17 @@
   }
 
   function update(dt) {
+    zoneClockAccum += dt;
+    if (zoneClockAccum >= 1000) {
+      zoneClockAccum = 0;
+      if (currentZone === 'Pondside') updateZoneChip();
+    }
+
+    if (journal.open) {
+      updateActionHint();
+      return;
+    }
+
     // Dialog typewriter
     if (dialog.open) {
       var full = dialog.lines[dialog.pageIndex] || '';
@@ -1019,6 +1480,12 @@
 
     // Fishing simulation
     if (fishing.state !== 'idle') {
+      if (fishing.state === 'charging') {
+        fishing.chargeElapsed = Math.min(CHARGE_MAX_MS, fishing.chargeElapsed + dt);
+        fishing.zone = getCastZone(fishing.chargeElapsed);
+        updateActionHint();
+        return;
+      }
       fishing.elapsed += dt;
       if (fishing.state === 'casting' && fishing.elapsed >= CAST_MS) {
         fishing.state = 'waiting';
@@ -1026,8 +1493,9 @@
       } else if (fishing.state === 'waiting' && fishing.elapsed >= fishing.waitDuration) {
         fishing.state = 'bite';
         fishing.elapsed = 0;
-      } else if (fishing.state === 'bite' && fishing.elapsed >= BITE_MS) {
+      } else if (fishing.state === 'bite' && fishing.elapsed >= fishing.biteWindow) {
         cancelFishing();
+        hotStreak = 0;
         openDialog('Fishing', ['The fish got away!']);
       }
       updateActionHint();
@@ -1371,6 +1839,57 @@
     var tipX = handX + dirV.dx * 26;
     var tipY = handY + dirV.dy * 18 - 18;
 
+    if (fishing.state === 'charging') {
+      // Pull rod slightly back while charging
+      var backX = handX + dirV.dx * 14 - dirV.dx * 8;
+      var backY = handY + dirV.dy * 10 - 24;
+      ctx.strokeStyle = '#6b4226';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(backX, backY);
+      ctx.stroke();
+
+      // Small charge indicator above hero showing the three zones
+      var headX = Math.round(hv.x * TILE - camPxX + TILE / 2);
+      var headY = Math.round(hv.y * TILE - camPxY - 20);
+      var boxW = 92;
+      var boxH = 26;
+      var bx0 = Math.max(8, Math.min(canvas.width - boxW - 8, headX - boxW / 2));
+      var by0 = Math.max(8, headY - boxH - 4);
+
+      ctx.fillStyle = '#0d0b09';
+      ctx.fillRect(bx0, by0, boxW, boxH);
+      ctx.strokeStyle = '#e6c65c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx0, by0, boxW, boxH);
+
+      var pct = Math.min(1, fishing.chargeElapsed / CHARGE_MAX_MS);
+      var barX = bx0 + 6;
+      var barY = by0 + 15;
+      var barW = boxW - 12;
+      var barH = 6;
+      ctx.fillStyle = '#25211c';
+      ctx.fillRect(barX, barY, barW, barH);
+
+      var fillColor = fishing.zone === 'far' ? '#f07143' : (fishing.zone === 'medium' ? '#e6c65c' : '#7ec8e3');
+      ctx.fillStyle = fillColor;
+      ctx.fillRect(barX, barY, Math.round(barW * pct), barH);
+
+      // Zone dividers at 300ms and 650ms
+      ctx.fillStyle = '#0d0b09';
+      ctx.fillRect(barX + Math.round(barW * (CHARGE_MED_MS / CHARGE_MAX_MS)), barY, 1, barH);
+      ctx.fillRect(barX + Math.round(barW * (CHARGE_FAR_MS / CHARGE_MAX_MS)), barY, 1, barH);
+
+      var zText = fishing.zone === 'far' ? 'FAR' : (fishing.zone === 'medium' ? 'MED' : 'SHORT');
+      ctx.fillStyle = fillColor;
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(zText, bx0 + boxW / 2, by0 + 8);
+      return;
+    }
+
     // Fishing rod
     ctx.strokeStyle = '#6b4226';
     ctx.lineWidth = 4;
@@ -1379,8 +1898,9 @@
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    var waterCenterX = Math.round(fishing.waterX * TILE - camPxX + TILE / 2);
-    var waterCenterY = Math.round(fishing.waterY * TILE - camPxY + TILE / 2);
+    var zoneOffset = fishing.zone === 'far' ? 10 : (fishing.zone === 'short' ? -8 : 0);
+    var waterCenterX = Math.round(fishing.waterX * TILE - camPxX + TILE / 2 + dirV.dx * zoneOffset);
+    var waterCenterY = Math.round(fishing.waterY * TILE - camPxY + TILE / 2 + dirV.dy * zoneOffset);
 
     var bx = waterCenterX;
     var by = waterCenterY;
